@@ -36,6 +36,19 @@ export default function SlsOds0254Page() {
         setLoading(true)
         setError(null)
 
+        // Trigger the ods_wmw_values Custom API first — it's a VOID Deluge
+        // function that SAVES the ODS/Credit box values directly onto this
+        // Sales Order record (Industry_Type, ODS_OS_As_On, ODS_Current_Order,
+        // etc.) rather than returning them in the response. Must complete
+        // before we fetch the record below, or we'd read stale values.
+        // Soft-fails: if this call errors, we still show the page with
+        // whatever ODS_* values are already on the record.
+        try {
+          await fetch(`/api/zoho-ods-wmw-values?sold=${encodeURIComponent(id)}`)
+        } catch (odsErr) {
+          console.error('ods_wmw_values Custom API call failed (continuing with existing values):', odsErr)
+        }
+
         const response = await fetch(`/api/zoho-sales-order-report?id=${encodeURIComponent(id)}`)
         const json = await response.json()
 
@@ -82,6 +95,7 @@ export default function SlsOds0254Page() {
           odsNo={data.odsNo}
           odsDate={data.odsDate}
           clientName={data.clientName}
+          currency={data.currency}
           wireDetails={data.wireDetails}
           paymentTerms={data.paymentTerms}
           paymentMode={data.paymentMode}
@@ -98,6 +112,20 @@ export default function SlsOds0254Page() {
           gstNo={data.gstNo}
           creditLimit={data.creditLimit}
           currentOrder={data.currentOrder}
+          industryType={data.industryType}
+          noOfCd={data.noOfCd}
+          pdcAmountInHand={data.pdcAmountInHand}
+          osAsOn={data.osAsOn}
+          targetValue={data.targetValue}
+          tillDateSold={data.tillDateSold}
+          otherPendingOrder={data.otherPendingOrder}
+          openBalance={data.openBalance}
+          newBalance={data.newBalance}
+          creditExcess={data.creditExcess}
+          calculatedOn={data.calculatedOn}
+          roadPermit={data.roadPermit}
+          transactionCharges={data.transactionCharges}
+          checklist={data.checklist}
           zone={data.zone}
           location={data.location}
           customerPoNo={data.customerPoNo}
