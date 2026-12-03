@@ -31,6 +31,8 @@ export const SLS_ODS_0254_ZOHO_FIELDS = {
   name: 'Name', // O.D.S
   createdDateTime: 'Created_Date_and_time', // O.D.S Date
   customerName: 'Bussiness_Account', // Client — read via Account_Module.Bussiness_Account
+  /** Drives the "Values <currency>" column header text — e.g. "Values in Euro". Root field, same regardless of WI/WMW family. */
+  currency: 'Currency',
 
   template: 'Template',
   cat1Product: 'Category_1_MM_Database_WI',
@@ -115,6 +117,30 @@ export const SLS_ODS_0254_ZOHO_FIELDS = {
   freightCharges: 'Total_Freight_Charges',
   /** Remarks (under Total Amount) — root field. */
   rootRemarks: 'Remarks',
+  /** Road Permit (Terms section) — root field, confirmed e.g. "E-WAY BILL REQUIRED TILL PORT". */
+  roadPermit: 'Road_Permit',
+  /**
+   * Transaction Charges (Terms section) — same toggle-gated triplet used by
+   * Saint/Performa/Acceptance of Order (`isTruthyToggle`/`parseFlatAmt`
+   * pattern). Only the amount is shown here (the row already has its own
+   * static "Transaction Charges" label), blank when the toggle is false.
+   */
+  transactionChargesToggle: 'Transaction_changes',
+  transactionChargesValue: 'Transaction_changes_Value',
+  transactionChargesDescription: 'Transaction_changes_Descriptions',
+  /**
+   * Checklist (bottom-left box) — 8 root boolean-as-string fields
+   * ("true"/"false"), confirmed against record 238786000009244008. Same
+   * order as the existing fixture labels.
+   */
+  checklistCcReportFromErp: 'CC_Report_From_ERP',
+  checklistPdcChequesStatus: 'PDC_Cheques_And_Its_Status',
+  checklistCommitmentOfCollection: 'Commitment_Of_Collection_As_Per_AR',
+  checklistCurrentAgeingOfOs: 'Current_Ageing_Of_OS',
+  checklistAnyCreditNotePending: 'Any_Credit_Note_Pending',
+  checklistCopyOfLastVisitReport: 'Copy_Of_Last_Visit_Report_From_ERP',
+  checklistAnySalesReturn: 'Any_Sales_Return',
+  checklistStatusOfPapOrClaims: 'Status_Of_PAP_Or_Claims_If_Any',
   /**
    * Freight : To Pay / Paid — root `Delivery_Terms`. Value is a long
    * descriptive string (e.g. "EXW - Ex Works (insert place of delivery)");
@@ -136,6 +162,30 @@ export const SLS_ODS_0254_ZOHO_FIELDS = {
   poNumber: 'PO_Number',
   /** P.O. Date (Order Details box) — root field, same regardless of WI/WMW family. */
   poDate: 'PO_Date',
+
+  /**
+   * ODS/Credit box — all 13 of these are written directly onto this Sales
+   * Order's own root fields by the `ods_wmw_values` Zoho Creator Custom API
+   * (Deluge function `ods.calcWmwOdsValues`, VOID — it saves the values on
+   * the record instead of returning them in the HTTP response). The page
+   * must call that Custom API (via `/api/zoho-ods-wmw-values?sold=<id>`)
+   * BEFORE fetching the Sales Order Report record, so these fields are
+   * fresh. Confirmed field names straight from the Deluge script's
+   * `so.<Field>=...` assignment lines.
+   */
+  industryType: 'Industry_Type',
+  numberOfCreditDays: 'Number_of_Credit_Days',
+  pdcAmountInHand: 'PDC_Amount_in_Hand',
+  odsOsAsOn: 'ODS_OS_As_On',
+  odsTargetValue: 'ODS_Target_Value',
+  odsTillDateSold: 'ODS_Till_Date_Sold',
+  odsOtherPendingOrder: 'ODS_Other_Pending_Order',
+  odsCurrentOrder: 'ODS_Current_Order',
+  odsOpenBalance: 'ODS_Open_Balance',
+  odsNewBalance: 'ODS_New_Balance',
+  odsCreditLimit: 'ODS_Credit_Limit',
+  odsCreditExcess: 'ODS_Credit_Excess',
+  odsCalculatedOn: 'ODS_Calculated_On',
 } as const
 
 const F = SLS_ODS_0254_ZOHO_FIELDS
@@ -169,6 +219,8 @@ export interface Sls0254Data {
   odsNo: string
   odsDate: string
   clientName: string
+  /** Drives the "Values <currency>" column header — root `Currency`. */
+  currency: string
   wireDetails: Sls0254WireRow[]
   paymentTerms: string
   paymentMode: string
@@ -188,10 +240,50 @@ export interface Sls0254Data {
   freightToPayPaid: string
   /** GST No (top info strip) — root `Billing_GST_No`. */
   gstNo: string
-  /** Credit Limit (top info strip) — root `Credit_Limit`. */
+  /**
+   * Credit Limit (top info strip + Credit Limit Exceeded box) — `ODS_Credit_Limit`,
+   * saved by the `ods_wmw_values` Custom API (see field registry). Switched
+   * from the old plain root `Credit_Limit` so this stays internally
+   * consistent with Credit Excess, which is computed server-side from this
+   * exact value.
+   */
   creditLimit: string
-  /** "Current Order" in the Credit Limit Exceeded box — root `Total_Cost_After_Tax_Grand_Total`. */
+  /**
+   * "Current Order" in the Credit Limit Exceeded box — `ODS_Current_Order`,
+   * saved by the `ods_wmw_values` Custom API. Switched from the old plain
+   * root `Total_Cost_After_Tax_Grand_Total` so this stays internally
+   * consistent with New Balance, which is computed server-side from this
+   * exact value.
+   */
   currentOrder: string
+  /** Industry Type (Order Details box) — `Industry_Type`, saved by the `ods_wmw_values` Custom API. */
+  industryType: string
+  /** No. of C.D. (top info strip) — `Number_of_Credit_Days`, saved by the `ods_wmw_values` Custom API. */
+  noOfCd: string
+  /** PDC Amount in Hand (Order Details box) — `PDC_Amount_in_Hand`, saved by the `ods_wmw_values` Custom API. */
+  pdcAmountInHand: string
+  /** O/S As On (Order Details box) — `ODS_OS_As_On`, saved by the `ods_wmw_values` Custom API. */
+  osAsOn: string
+  /** Target Value (Order Details box) — `ODS_Target_Value`, saved by the `ods_wmw_values` Custom API. */
+  targetValue: string
+  /** Till Date Sold (Order Details box) — `ODS_Till_Date_Sold`, saved by the `ods_wmw_values` Custom API. */
+  tillDateSold: string
+  /** Other Pending Order (Credit Limit Exceeded box) — `ODS_Other_Pending_Order`, saved by the `ods_wmw_values` Custom API. */
+  otherPendingOrder: string
+  /** Open Balance (Credit Limit Exceeded box) — `ODS_Open_Balance`, saved by the `ods_wmw_values` Custom API. */
+  openBalance: string
+  /** New Balance (Credit Limit Exceeded box) — `ODS_New_Balance`, saved by the `ods_wmw_values` Custom API. */
+  newBalance: string
+  /** Credit Excess (Credit Limit Exceeded box) — `ODS_Credit_Excess`, saved by the `ods_wmw_values` Custom API. */
+  creditExcess: string
+  /** Calculated On (Credit Limit Exceeded box) — `ODS_Calculated_On`, saved by the `ods_wmw_values` Custom API. Raw Zoho date-time string, shown as-is. */
+  calculatedOn: string
+  /** Road Permit (Terms section) — root `Road_Permit`. */
+  roadPermit: string
+  /** Transaction Charges (Terms section) — amount from `Transaction_changes_Value`, blank unless `Transaction_changes` is truthy. */
+  transactionCharges: string
+  /** Checklist (bottom-left box) — 8 items, same order/labels as the old fixture, `checked` now live from the matching root boolean field. */
+  checklist: Array<{ label: string; checked: boolean }>
   /** Zone (Order Details box) — root `Customer_Zone`. */
   zone: string
   /** Location (top info strip) — root `Shipping_City`. */
@@ -293,6 +385,7 @@ export function mapSls0254(raw: Record<string, unknown> | null | undefined): Sls
       odsNo: '',
       odsDate: '',
       clientName: '',
+      currency: '',
       wireDetails: [],
       paymentTerms: '',
       paymentMode: '',
@@ -309,6 +402,20 @@ export function mapSls0254(raw: Record<string, unknown> | null | undefined): Sls
       gstNo: '',
       creditLimit: '',
       currentOrder: '',
+      industryType: '',
+      noOfCd: '',
+      pdcAmountInHand: '',
+      osAsOn: '',
+      targetValue: '',
+      tillDateSold: '',
+      otherPendingOrder: '',
+      openBalance: '',
+      newBalance: '',
+      creditExcess: '',
+      calculatedOn: '',
+      roadPermit: '',
+      transactionCharges: '',
+      checklist: [],
       zone: '',
       location: '',
       customerPoNo: '',
@@ -320,6 +427,23 @@ export function mapSls0254(raw: Record<string, unknown> | null | undefined): Sls
   const clientName = strVal(accountModule[F.customerName])
   const transporterNames = (raw[F.transporterNames] ?? {}) as Record<string, unknown>
   const transporter = strVal(transporterNames.zc_display_value)
+
+  const isTruthyToggle = (v: unknown): boolean =>
+    v === true || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+
+  const transactionChargesEnabled = isTruthyToggle(raw[F.transactionChargesToggle])
+  const transactionCharges = transactionChargesEnabled ? strVal(raw[F.transactionChargesValue]) : ''
+
+  const checklist = [
+    { label: 'CC Report From ERP', field: F.checklistCcReportFromErp },
+    { label: 'PDC Cheques And Its Status', field: F.checklistPdcChequesStatus },
+    { label: 'Commitment Of Collection As Per AR', field: F.checklistCommitmentOfCollection },
+    { label: 'Current Ageing Of OS', field: F.checklistCurrentAgeingOfOs },
+    { label: 'Any Credit Note Pending', field: F.checklistAnyCreditNotePending },
+    { label: 'Copy Of Last Visit Report From ERP', field: F.checklistCopyOfLastVisitReport },
+    { label: 'Any Sales Return', field: F.checklistAnySalesReturn },
+    { label: 'Status Of PAP Or Claims If Any', field: F.checklistStatusOfPapOrClaims },
+  ].map(({ label, field }) => ({ label, checked: isTruthyToggle(raw[field]) }))
 
   const deliveryTermsRaw = strVal(raw[F.deliveryTerms])
   const deliveryTermsDashIdx = deliveryTermsRaw.indexOf('-')
@@ -382,6 +506,7 @@ export function mapSls0254(raw: Record<string, unknown> | null | undefined): Sls
     odsNo: strVal(raw[F.name]),
     odsDate: strVal(raw[F.createdDateTime]).split(' ')[0] ?? '',
     clientName,
+    currency: strVal(raw[F.currency]),
     wireDetails,
     paymentTerms: strVal(raw[F.paymentTerms]),
     paymentMode: strVal(raw[F.paymentMode]),
@@ -396,8 +521,22 @@ export function mapSls0254(raw: Record<string, unknown> | null | undefined): Sls
     remarks: strVal(raw[F.rootRemarks]),
     freightToPayPaid: freightToPayPaidFinal,
     gstNo: strVal(raw[F.billingGstNo]),
-    creditLimit: strVal(raw[F.creditLimit]),
-    currentOrder: strVal(raw[F.currentOrder]),
+    creditLimit: strVal(raw[F.odsCreditLimit]),
+    currentOrder: strVal(raw[F.odsCurrentOrder]),
+    industryType: strVal(raw[F.industryType]),
+    noOfCd: strVal(raw[F.numberOfCreditDays]),
+    pdcAmountInHand: strVal(raw[F.pdcAmountInHand]),
+    osAsOn: strVal(raw[F.odsOsAsOn]),
+    targetValue: strVal(raw[F.odsTargetValue]),
+    tillDateSold: strVal(raw[F.odsTillDateSold]),
+    otherPendingOrder: strVal(raw[F.odsOtherPendingOrder]),
+    openBalance: strVal(raw[F.odsOpenBalance]),
+    newBalance: strVal(raw[F.odsNewBalance]),
+    creditExcess: strVal(raw[F.odsCreditExcess]),
+    calculatedOn: strVal(raw[F.odsCalculatedOn]),
+    roadPermit: strVal(raw[F.roadPermit]),
+    transactionCharges,
+    checklist,
     zone: strVal(raw[F.customerZone]),
     location: strVal(raw[F.shippingCity]),
     customerPoNo: strVal(raw[F.poNumber]),

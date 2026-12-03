@@ -37,6 +37,7 @@ async function fetchSalesOrders(accessToken: string, searchParams: URLSearchPara
       Authorization: `Zoho-oauthtoken ${accessToken}`,
       Accept: 'application/json',
     },
+    cache: 'no-store',
   })
 }
 
