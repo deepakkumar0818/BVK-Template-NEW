@@ -18,10 +18,13 @@
  * SAP_No, with product-row fallback; column hidden entirely when no line
  * has a value), Client Reference (customerReference — same fallback chain
  * as sls-ods-no-44's Customer Reference column; column hidden entirely
- * when no line has a value), Product Description (Brand Selling Name
- * [Category_2_MM_Database_WI[0].Brand_Selling_Name] with per-line Remarks
- * [Category_2_MM_Database_WI_2_0[0].Remarks] stacked below it — Product
- * Code is NOT shown here, unlike sls-ods-no-44), Qty (value only, no UOM
+ * when no line has a value), Product Description (Brand Selling Name,
+ * matched PER LINE via `line.lineBrandSellingName` — the ref-matched product
+ * row's Brand_Selling_Name (or Category 1 WI's mislabeled Brand_Category),
+ * NOT the document-level `line.brandSellingName` used by billingDescription
+ * elsewhere — with per-line Remarks [Category_1/2_MM_Database_WI_2_0[i].
+ * Remarks] stacked below it — Product Code is NOT shown here, unlike
+ * sls-ods-no-44), Qty (value only, no UOM
  * suffix), Billing UOM (same `line.uom` —
  * Category_2_MM_Database_WI[0].UOM_Billing — as its own column), Price
  * (header reads the same `line.uom` value, e.g. "Price / Kgs", not a
@@ -298,7 +301,7 @@ export default function ArgoMultiAoContent({
               <tr key={i}>
                 <td className="mao-cell-center">{line.clientPoNo || ' '}</td>
                 <td className="mao-cell-left">
-                  {line.brandSellingName || ' '}
+                  {line.lineBrandSellingName || ' '}
                   {line.lineRemarks ? <div>{line.lineRemarks}</div> : null}
                 </td>
                 {showSapNo ? <td className="mao-cell-center">{line.sapNo || ' '}</td> : null}

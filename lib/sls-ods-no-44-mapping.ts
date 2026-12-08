@@ -202,6 +202,14 @@ export interface SlsOdsNo44Line {
    * the Workflow Remarks also folded into billingDescription.
    */
   brandSellingName: string
+  /**
+   * Brand Selling Name, matched PER LINE (via the same ref-matched
+   * `productRow` as `productCode`/`sapNo`/etc.) — unlike `brandSellingName`
+   * above, this varies row to row. Used by argo-multi-ao /
+   * argo-multi-ao-hydrotech's per-line "Product Description" column, which
+   * needs each line's own brand name, not the document-level one.
+   */
+  lineBrandSellingName: string
   /** Per-line Remarks (`Category_1/2_MM_Database_WI_2_0[i].Remarks`) — shown stacked below Billing Description, not merged into it. */
   lineRemarks: string
   /** Read-only from Zoho — no manual entry / editable control for this field. */
@@ -553,6 +561,7 @@ export function mapSlsOdsNo44(
       application,
       billingDescription,
       brandSellingName,
+      lineBrandSellingName: strVal(productRow[brandField]),
       lineRemarks: strVal(row20[F.lineRemarks]),
       sapNo: strVal(merged[F.sapNo]) || strVal(productRow[F.sapNo]),
       hsnCode: strVal(merged[F.hsnCode]) || strVal(productRow[F.hsnCode]),

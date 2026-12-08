@@ -291,7 +291,7 @@ export default function ArgoMultiAoHydrotechContent({
               <tr key={i}>
                 <td className="mao-cell-center">{line.clientPoNo || ' '}</td>
                 <td className="mao-cell-left">
-                  {line.brandSellingName || ' '}
+                  {line.lineBrandSellingName || ' '}
                   {line.lineRemarks ? <div>{line.lineRemarks}</div> : null}
                 </td>
                 {showSapNo ? <td className="mao-cell-center">{line.sapNo || ' '}</td> : null}
