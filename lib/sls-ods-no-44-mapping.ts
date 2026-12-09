@@ -542,26 +542,36 @@ export function mapSlsOdsNo44(
   const invoiceDimensionTypeLabel = productRows.map((r) => strVal(r[F.invoiceDimensionType])).find(Boolean) ?? ''
   const { length: lengthColumnLabel, width: widthColumnLabel } = parseDimensionTypeLabels(invoiceDimensionTypeLabel)
 
-  // Billing Description = Brand Selling Name + Remarks, computed ONCE for the
-  // whole document (both source fields — Workflow[0].Remarks and the first
-  // product row's brand field — are document-level, not per-line) and
-  // applied to every line.
+  // Brand Selling Name — kept as a document-level value (first product row)
+  // for `brandSellingName`/`billingDescription` below, which some variants
+  // read expecting the old document-level behavior.
+  //
+  // IMPORTANT: `billingDescription` itself is now built PER LINE (see inside
+  // the map below), not from this document-level `brandSellingName` — every
+  // consumer of `line.billingDescription` (sls-ods-no-44, -p,
+  // -44-hydrotech, -p-hydrotech) renders it inside a per-line product table
+  // next to `line.productCode`, which already varies correctly per line.
+  // Using the same first-row value for every line was the same bug already
+  // fixed for argo-multi-ao's Product Description column (see
+  // `lineBrandSellingName`) — confirmed live on record 238786000011071048
+  // (Category_2_MM_Database_WI has 3 distinct Brand_Selling_Name values,
+  // "Ring Disc 50/74/200 Micron", one per line).
   const brandField = isCategory1Wi ? F.brandCategoryAsSellingName : F.brandSellingName
   const brandSellingName = strVal(productRows[0]?.[brandField])
   const workflowRows = subformRows(raw, F.workflowSubform)
   const workflowRemarks = strVal(workflowRows[0]?.[F.workflowRemarks])
-  const billingDescription = [brandSellingName, workflowRemarks].filter(Boolean).join(' | ')
 
   const lines: SlsOdsNo44Line[] = rows20.map((row20, index) => {
     const merged = mergedLineRow(row20, rows30, index)
     const productRow = matchProductRow(productRows, row20, index)
+    const lineBrandSellingName = strVal(productRow[brandField])
 
     return {
       productCode: strVal(productRow[F.productCode]),
       application,
-      billingDescription,
+      billingDescription: [lineBrandSellingName, workflowRemarks].filter(Boolean).join(' | '),
       brandSellingName,
-      lineBrandSellingName: strVal(productRow[brandField]),
+      lineBrandSellingName,
       lineRemarks: strVal(row20[F.lineRemarks]),
       sapNo: strVal(merged[F.sapNo]) || strVal(productRow[F.sapNo]),
       hsnCode: strVal(merged[F.hsnCode]) || strVal(productRow[F.hsnCode]),
