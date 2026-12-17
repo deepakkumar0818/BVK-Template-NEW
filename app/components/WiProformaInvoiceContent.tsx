@@ -10,6 +10,7 @@ import {
 } from '@/lib/quotation-utils'
 import {
   buildSlsLineItemsFromWi20SubformsShared,
+  resolvePiNumberAcrossFamilies,
   resolveSlsWi20SubformKey,
   subformRows,
 } from '@/lib/wi-line-display-shared'
@@ -101,10 +102,12 @@ export default function WiProformaInvoiceContent({
 
   // Header "Date:" — root `PI_Date` (not `Created_Date_and_time`).
   const date = formatPiDate(rawQuotationData?.PI_Date)
-  // Ref No. — root `Name` (the quotation number), same field SLS/BVK use
-  // for their own "Quotation Ref. No." line. NOT `Quotation_Reference`,
-  // which is the long opening-paragraph text, not a short ref code.
-  const refNo = data.quotationNumber || rawQuotationData?.Name || ''
+  // Ref No. — the PI number pulled from the line items (every line on a
+  // record carries the same PI_no, so the first match across all families
+  // wins). NOT root `Name` (the quotation number, the old value here) and
+  // NOT `Quotation_Reference`, which is the long opening-paragraph text,
+  // not a short ref code.
+  const refNo = resolvePiNumberAcrossFamilies(rawQuotationData as Record<string, unknown> | null | undefined)
   const gstNo = String(rawQuotationData?.Billing_GST_No ?? '').trim()
 
   const consignee = resolveConsigneeDisplay(shippingData, rawQuotationData)

@@ -178,6 +178,8 @@ export const SLS_ODS_NO_44_ZOHO_FIELDS = {
   packingType: 'Packing_Type',
   documentsRequired: 'Document_Required',
   insurance: 'Insurance',
+  /** Contact Person Name (Terms section, new row below Destination/Packing Type/Insurance) — root field, confirmed e.g. "Pankaj Upadhyay". */
+  contactPersonName: 'Contact_Name',
   incoterms: 'Delivery_Terms',
   dispatchMode: 'Mode_of_Delivery',
   termOfPayment: 'Term_of_Payment',
@@ -265,6 +267,8 @@ export interface SlsOdsNo44Data {
   packingType: string
   documentsRequired: string
   insurance: string
+  /** Contact Person Name — root `Contact_Name`. New row below Destination/Packing Type/Insurance. */
+  contactPersonName: string
   incoterms: string
   dispatchMode: string
   termOfPayment: string
@@ -503,6 +507,7 @@ export function mapSlsOdsNo44(
       packingType: '',
       documentsRequired: '',
       insurance: '',
+      contactPersonName: '',
       incoterms: '',
       dispatchMode: '',
       termOfPayment: '',
@@ -711,6 +716,7 @@ export function mapSlsOdsNo44(
     packingType: strVal(raw[F.packingType]),
     documentsRequired: strVal(raw[F.documentsRequired]),
     insurance: strVal(raw[F.insurance]),
+    contactPersonName: strVal(raw[F.contactPersonName]),
     incoterms: strVal(raw[F.incoterms]),
     dispatchMode: strVal(raw[F.dispatchMode]),
     termOfPayment: strVal(raw[F.termOfPayment]),

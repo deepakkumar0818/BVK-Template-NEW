@@ -10,6 +10,7 @@ import {
 } from '@/lib/quotation-utils'
 import {
   buildSlsLineItemsFromWi20SubformsShared,
+  resolvePiNumberAcrossFamilies,
   resolveSlsWi20SubformKey,
   subformRows,
 } from '@/lib/wi-line-display-shared'
@@ -33,9 +34,10 @@ import PrintButton from './PrintButton'
  * One confirmed difference from the WI PI, per explicit instruction:
  *   - No Advance Payment section (the sample PDF has one; WI's PI dropped
  *     it, and BVK's follows the same choice).
- * Ref No. (root `Name`, same as WI PI) is shown next to GST No. — the
- * sample PDF's own unlabeled reference code next to GST No. is NOT mapped
- * (no confirmed field for it).
+ * Ref No. (the PI number resolved via `resolvePiNumberAcrossFamilies`,
+ * same as WI PI) is shown next to GST No. — the sample PDF's own
+ * unlabeled reference code next to GST No. is NOT mapped (no confirmed
+ * field for it).
  * Also dropped versus the sample PDF: a "Telephone" line in the recipient
  * block — no confirmed Zoho field for it, so not mapped (no guessing).
  *
@@ -107,9 +109,11 @@ export default function BvkProformaInvoiceContent({
   // Header "Date:" — root `PI_Date` (not `Created_Date_and_time`).
   const date = formatPiDate(rawQuotationData?.PI_Date)
   const gstNo = String(rawQuotationData?.Billing_GST_No ?? '').trim()
-  // Ref No. — root `Name` (the quotation number), same field/treatment as
-  // the WI PI's Ref No.
-  const refNo = data.quotationNumber || rawQuotationData?.Name || ''
+  // Ref No. — the PI number pulled from the line items (every line on a
+  // record carries the same PI_no, so the first match across all families
+  // wins), same field/treatment as the WI PI's Ref No. NOT root `Name`
+  // (the quotation number) — that was the old value here.
+  const refNo = resolvePiNumberAcrossFamilies(rawQuotationData as Record<string, unknown> | null | undefined)
 
   const consignee = resolveConsigneeDisplay(shippingData, rawQuotationData)
   const recipientNameDisplay = (() => {

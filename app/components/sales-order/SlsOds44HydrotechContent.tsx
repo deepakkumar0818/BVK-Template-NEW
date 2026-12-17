@@ -314,6 +314,10 @@ export default function SlsOds44HydrotechContent({ data }: { data: SlsOdsNo44Dat
               <td className="ods-terms-value">{data.insurance || ' '}</td>
             </tr>
             <tr>
+              <td className="ods-terms-label">CONTACT PERSON NAME</td>
+              <td className="ods-terms-value">{data.contactPersonName || ' '}</td>
+            </tr>
+            <tr>
               <td className="ods-terms-label">INCOTERMS</td>
               <td className="ods-terms-value">{data.incoterms || ' '}</td>
             </tr>

@@ -547,3 +547,35 @@ export function buildSlsLineItemsFromWi20SubformsShared(
     }
   })
 }
+
+/**
+ * PI No. — the first non-empty, non-"Closed" `PI_no` found on any line
+ * item's row across every family a quotation record could use. All of a
+ * record's line items carry the same PI_no, so the first match wins. WI
+ * families carry it on their `_3_0` row; WMW families carry it on `_4_0`
+ * instead (same precedence as {@link PerfomainvoiceInvoiceContent}'s own
+ * `piNumber` resolution — confirmed against record 238786000009294080,
+ * whose `Category_1_MM_Database_WMW_3_0` rows have no `PI_no` field at
+ * all, the real value "PI-2026-1112-0001" is on `..._WMW_4_0`).
+ */
+export function resolvePiNumberAcrossFamilies(raw: Record<string, unknown> | null | undefined): string {
+  if (!raw) return ''
+  const subformKeys = [
+    'Category_1_MM_Database_WI_3_0',
+    'Category_2_MM_Database_WI_3_0',
+    'Category_1_MM_Database_WMW_4_0',
+    'Category_2_MM_Database_WMW_4_0',
+    'Category_1_MM_Database_WMW_3_0',
+    'Category_2_MM_Database_WMW_3_0',
+    'Product_Fitments3_0',
+  ]
+  for (const key of subformKeys) {
+    const rows = (raw as Record<string, unknown>)[key]
+    if (!Array.isArray(rows)) continue
+    for (const row of rows) {
+      const piNo = String((row as Record<string, unknown>)?.PI_no ?? '').trim()
+      if (piNo && piNo.toLowerCase() !== 'closed') return piNo
+    }
+  }
+  return ''
+}
